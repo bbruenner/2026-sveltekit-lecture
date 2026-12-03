@@ -1,0 +1,1252 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  Fortbildung: Einstieg in Svelte und SvelteKit -- Modul 2 (Online, Kurzinput 60 min)
+%  Thema: Security -- npm und Node.js, Sicherheit in SvelteKit,
+%         KI-gestütztes Security-Audit (Cloudflare security-audit-skill)
+%
+%  EINE Version, keine Lecturer-/Lösungsfolien.
+%  Bauen (im Ordner einheit-2):   make
+%  Die Datei wird vom Projektordner aus übersetzt, damit das Theme in
+%  beamerthemetugrazflaait/ gefunden wird.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\documentclass[table, aspectratio=169]{beamer}
+
+\usepackage[institute]{beamerthemetugrazflaait/beamerthemetugraz2018}
+\usepackage{beamerthemetugrazflaait/flaait-template}
+
+\usepackage[english,ngerman]{babel}
+\usepackage{upquote}
+\usepackage{comment}
+\usetikzlibrary{positioning,arrows.meta,calc}
+% Der Stern aus unserer App, auch im Fließtext
+\DeclareUnicodeCharacter{2605}{\ensuremath{\bigstar}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% --- Listings -------------------------------------------------------------
+\definecolor{codetag}{HTML}{0057B7}
+\definecolor{codekey}{HTML}{A0306E}
+\definecolor{codestring}{HTML}{157F3D}
+\definecolor{codecomment}{HTML}{808080}
+\definecolor{codeframe}{HTML}{C8D6E5}
+\definecolor{svelte}{HTML}{E0440E}
+
+% JavaScript
+\lstdefinelanguage{JS}{
+  sensitive=true,
+  alsoletter={\$},
+  morekeywords={import,from,export,const,let,function,return,if,else,for,of,
+                async,await,new,class,default,this,true,false,null,constructor},
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]',
+  morestring=[b]",
+  morestring=[b]`,
+}
+
+% Svelte: JavaScript + HTML-Kommentare; Tag-Namen und Runes als Schlüsselwörter
+\lstdefinelanguage{Svelte}{
+  sensitive=true,
+  alsoletter={\$},
+  morekeywords={import,from,export,const,let,function,return,if,else,for,of,
+                async,await,new,class,default,this,true,false,null,each,as},
+  morekeywords=[2]{script,style,h1,h2,p,button,form,input,label,textarea,
+                ul,li,img,div,span,Sterne,Zaehler},
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morecomment=[s]{<!--}{-->},
+  morestring=[b]',
+  morestring=[b]",
+  morestring=[b]`,
+}
+
+\lstdefinestyle{codebase}{
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{codekey}\bfseries,
+  keywordstyle=[2]\color{codetag}\bfseries,
+  commentstyle=\color{codecomment}\itshape,
+  stringstyle=\color{codestring},
+  identifierstyle=\color{black},
+  emph={$state,$derived,$props,$bindable,$effect},
+  emphstyle=\color{svelte}\bfseries,
+  showstringspaces=false,
+  numbers=left,
+  numberstyle=\tiny\color{codecomment},
+  numbersep=8pt,
+  frame=leftline,
+  framesep=6pt,
+  rulecolor=\color{codeframe},
+  framerule=1.5pt,
+  breaklines=true,
+  breakatwhitespace=false,
+  tabsize=2,
+  columns=fullflexible,
+  keepspaces=true,
+  upquote=true,
+  aboveskip=4pt, belowskip=4pt,
+}
+\lstdefinestyle{js}{style=codebase,language=JS}
+\lstdefinestyle{svelte}{style=codebase,language=Svelte}
+\lstdefinestyle{jssm}{style=js,basicstyle=\ttfamily\fontsize{7}{8.2}\selectfont,aboveskip=2pt,belowskip=2pt}
+\lstdefinestyle{sveltesm}{style=svelte,basicstyle=\ttfamily\fontsize{7}{8.2}\selectfont,aboveskip=2pt,belowskip=2pt}
+
+% Terminal und sonstige Ausgaben
+\lstdefinestyle{term}{
+  language={},
+  basicstyle=\ttfamily\scriptsize,
+  frame=leftline, framesep=6pt, framerule=1.5pt,
+  rulecolor=\color{tuggreen},
+  breaklines=true, columns=fullflexible, keepspaces=true,
+  upquote=true, numbers=none, showstringspaces=false,
+  aboveskip=4pt, belowskip=4pt,
+}
+
+% Umlaute und typografische Zeichen in Listings (pdflatex + inputenc)
+\lstset{
+  extendedchars=true,
+  literate={ä}{{\"a}}1 {ö}{{\"o}}1 {ü}{{\"u}}1
+           {Ä}{{\"A}}1 {Ö}{{\"O}}1 {Ü}{{\"U}}1
+           {ß}{{\ss}}1 {„}{{\glqq}}1 {“}{{\grqq}}1
+           {’}{{\textquoteright}}1 {–}{{--}}1
+           {★}{{\ensuremath{\bigstar}}}1
+}
+
+\lstset{style=js}
+
+% Inline-Code, Dateiname über einem Listing, Pfeil im Fließtext
+\newcommand{\code}[1]{\texttt{\color{codetag}#1}}
+\newcommand{\rune}[1]{\texttt{\color{svelte}\textbf{\$#1}}}
+\newcommand{\datei}[1]{{\footnotesize\textcolor{head}{\faFileCodeO}~\texttt{#1}}\par\vspace{-0.2em}}
+\newcommand{\textarrow}{\ensuremath{\rightarrow}}
+
+% TikZ-Stile (mit #1 nur in der Präambel definieren)
+\tikzset{
+  kasten/.style={draw=head, fill=body, rounded corners=3pt, minimum width=2.6cm,
+                 minimum height=1.5cm, align=center, font=\small},
+  datei/.style={draw=tuggreen, fill=tuggreen!12, rounded corners=3pt,
+                minimum width=2.5cm, minimum height=0.8cm, align=center, font=\footnotesize\ttfamily},
+  pfeil/.style={-{Stealth[length=2.5mm]}, thick, head},
+  doppelpfeil/.style={{Stealth[length=2.5mm]}-{Stealth[length=2.5mm]}, thick, head},
+}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% --- Metadaten ------------------------------------------------------------
+\title[SvelteKit: Security]{Security für kleine Web-Apps\\npm, Node.js, SvelteKit und KI}
+\author[Benedikt Brünner]{Benedikt Brünner}
+\date{Modul 2 -- Online (Kurzinput, 60 Minuten)}
+\headerVersion{Fortbildung Svelte \& SvelteKit | TU Graz}
+\footerVersion{}
+\headerContact{}
+
+\newcommand{\slidesLicenseDOI}{}
+\newcommand{\slidesLicenseAuthors}{%
+  Benedikt Brünner, TU Graz%
+}
+
+\renewcommand{\slidesAndLicense}[1][]{%
+  \section*{Folien \& Lizenz}%
+  \begin{frame}{Folien \& Lizenz}
+    Diese Folien dürfen unter den Bedingungen der CC-Lizenz
+    CC BY 4.0 International
+    (\url{https://creativecommons.org/licenses/by/4.0/}) verwendet werden.\\
+    Bitte verwenden Sie die Links und Quellenangaben als Nachweis für
+    einzelne Abbildungen, sofern zutreffend.\\
+    \vspace{0.8cm}
+    \begin{minipage}{3.2cm}
+      \includegraphics[width=3cm]{CC-BY}
+    \end{minipage}
+    \begin{minipage}{0.65\textwidth}
+      \slidesLicenseAuthors
+    \end{minipage}
+    \ifx\relax#1\relax\else
+      \\[0.6cm]
+      {\footnotesize #1}
+    \fi
+  \end{frame}%
+}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{document}
+% ngerman macht " zu einem aktiven Zeichen -- in \code{type="button"} zerstört
+% das die Anführungszeichen. Nicht entfernen.
+\shorthandoff{"}
+
+\switchtostandard
+
+\begin{frame}[plain]
+  \maketitle
+\end{frame}
+
+\section*{}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Fahrplan -- 60 Minuten}
+  \small
+  \begin{tblr}{colspec={lX[l]r},
+               rowsep=2.5pt,
+               row{odd}={white}, row{even}={lite},
+               row{1}={tug,fg=white}}
+    Block & Inhalt & Minuten \\
+    Einstieg       & Wo kann etwas schiefgehen?              & 5 \\
+    npm \& Node.js & fremder Code auf Ihrem Rechner          & 15 \\
+    SvelteKit      & Daten, Secrets, Eingaben, Zugriff       & 25 \\
+    KI             & Security-Audit mit einem Skill          & 10 \\
+    Abschluss      & Checkliste, Aufgaben                    & 5 \\
+  \end{tblr}
+
+  \normalsize
+
+  \vspace{1em}
+  \itemArrowLine Beispiel bleibt die \textbf{Feedback-App} aus Modul 1.
+\end{frame}
+
+\begin{frame}{Danach können Sie}
+  \begin{tugitemize}
+    \item[\itemPlus] npm vorsichtiger einstellen
+    \item[\itemPlus] sagen, welche Daten Ihre App verlassen
+    \item[\itemPlus] Secrets richtig ablegen
+    \item[\itemPlus] Eingaben am Server prüfen -- und selbst testen, ob die Prüfung hält
+    \item[\itemPlus] eine KI Ihren Code prüfen lassen und das Ergebnis einordnen
+  \end{tugitemize}
+\end{frame}
+
+\begin{frame}{Drei Stellen, an denen etwas schiefgehen kann}
+  \centering
+  \begin{tikzpicture}
+    \node[kasten, minimum width=2.6cm, font=\footnotesize] (npm)    at (0,0)    {\faCubes\\[2pt]\textbf{npm}\\302 Pakete};
+    \node[kasten, minimum width=2.8cm, font=\footnotesize] (laptop) at (4.8,0)  {\faLaptop\\[2pt]\textbf{Ihr Server}\\Node.js + SvelteKit};
+    \node[kasten, minimum width=2.6cm, font=\footnotesize] (handy)  at (10.2,0) {\faMobile\\[2pt]\textbf{Browser}\\von irgendwem};
+    \draw[pfeil] (npm) -- node[above, font=\scriptsize, text=tugred] {\textbf{1} fremder Code} (laptop);
+    \draw[pfeil] ([yshift=6pt]handy.west) -- node[above, font=\scriptsize, text=tugred] {\textbf{2} fremde Eingaben} ([yshift=6pt]laptop.east);
+    \draw[pfeil] ([yshift=-6pt]laptop.east) -- node[below, font=\scriptsize, text=tugred] {\textbf{3} Daten nach außen} ([yshift=-6pt]handy.west);
+  \end{tikzpicture}
+
+  \vspace{1em}
+  \raggedright
+  \begin{tugenumerate}
+    \item \textbf{Wessen Code läuft?} Pakete laufen mit \emph{Ihren} Rechten.
+    \item \textbf{Was kommt herein?} Jede Anfrage kann gefälscht sein.
+    \item \textbf{Was geht hinaus?} Was den Server verlässt, ist öffentlich.
+  \end{tugenumerate}
+  {\footnotesize 302 Pakete stehen in der \texttt{package-lock.json} unserer Feedback-App.}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\sectionheader[Fremder Code auf Ihrem Rechner]{npm und Node.js}
+
+\begin{frame}[fragile]{Was \texttt{npm install} wirklich tut}
+\begin{lstlisting}[style=term]
+npm install exceljs
+\end{lstlisting}
+  \begin{tugenumerate}
+    \item lädt \texttt{exceljs} -- und alles, was \texttt{exceljs} braucht: \textbf{rund 190 Pakete}
+    \item legt sie in \texttt{node\_modules/}
+    \item führt \textbf{Install-Skripte} der Pakete aus\\
+          {\footnotesize \texttt{preinstall}, \texttt{install}, \texttt{postinstall}}
+  \end{tugenumerate}
+  \vspace{0.6em}
+  \itemArrowLine Schritt 3 ist ein Programm, das beim Installieren startet --
+  bevor Sie eine Zeile davon gesehen haben.
+\end{frame}
+
+\begin{frame}[fragile]{Ein Install-Skript läuft mit Ihren Rechten}
+  \begin{alertblock}{Es darf alles, was Sie im Terminal dürfen}
+    Dateien lesen. Passwörter aus Umgebungsvariablen lesen. Ins Internet senden.
+  \end{alertblock}
+  \vspace{0.6em}
+  \textbf{Nachschauen:} Welche meiner Pakete haben ein Install-Skript?
+\begin{lstlisting}[style=term]
+grep -B8 hasInstallScript package-lock.json
+\end{lstlisting}
+  In der Feedback-App: \textbf{eines} von 302 (\texttt{fsevents}, nur macOS).
+\end{frame}
+
+\begin{frame}{Das ist keine Theorie: npm-Würmer 2025 und 2026}
+  \small
+  \begin{tblr}{colspec={llX[l]},
+               rowsep=3pt,
+               row{odd}={white}, row{even}={lite},
+               row{1}={tug,fg=white}}
+    Wann & Name & Was passiert ist \\
+    Sept. 2025 & Shai-Hulud & Wurm über gestohlene Konten von Paket-Autor*innen;
+                 bösartige \texttt{postinstall}-Skripte; GitHub entfernt \textbf{über 500} Pakete \\
+    Aug. 2026  & ChainDrop  & \textbf{über 400} Pakete mehrerer unabhängiger Herausgeber;
+                 startet über \texttt{preinstall}, noch während der Installation \\
+  \end{tblr}
+
+  \normalsize
+
+  \vspace{1em}
+  {\footnotesize Quellen: GitHub Blog (22.9.2025), Microsoft Security Blog (4.8.2026)}
+\end{frame}
+
+\begin{frame}{Was ChainDrop mitnimmt -- und warum „Wurm“}
+  \textbf{Gestohlen wird}
+  \begin{tugitemize}
+    \item[\itemMinus] Zugangsdaten für npm, GitHub, Cloud-Dienste
+    \item[\itemMinus] \textbf{alle} Umgebungsvariablen
+    \item[\itemMinus] SSH-Schlüssel, Terminal-Verlauf
+  \end{tugitemize}
+  \vspace{0.6em}
+  \textbf{Verbreitet wird}
+  \begin{tugitemize}
+    \item findet er ein npm-Token, veröffentlicht er damit verseuchte Versionen \emph{Ihrer} Pakete
+    \item er legt Dateien in \texttt{.vscode/} und \texttt{.claude/} ab, um im Projekt zu bleiben
+  \end{tugitemize}
+\end{frame}
+
+\begin{frame}{So läuft ein solcher Angriff ab}
+  \centering
+  \begin{tikzpicture}
+    \node[kasten, minimum width=2.7cm, font=\footnotesize] (a) at (0,0)    {\textbf{1}\\Konto einer\\Autorin gestohlen};
+    \node[kasten, minimum width=2.7cm, font=\footnotesize] (b) at (3.6,0)  {\textbf{2}\\neue Version\\\texttt{4.4.0} \textarrow{} \texttt{4.4.1}};
+    \node[kasten, minimum width=2.7cm, font=\footnotesize] (c) at (7.2,0)  {\textbf{3}\\Sie tippen\\\texttt{npm install}};
+    \node[kasten, minimum width=2.7cm, font=\footnotesize] (d) at (10.8,0) {\textbf{4}\\Skript liest\\Ihre Geheimnisse};
+    \draw[pfeil] (a) -- (b);
+    \draw[pfeil] (b) -- (c);
+    \draw[pfeil] (c) -- (d);
+    \draw[pfeil, tugred] (d.south) -- ++(0,-0.7) -| node[pos=0.25, below, font=\footnotesize, text=tugred] {mit Ihrem Token weiter zum nächsten Paket} (a.south);
+  \end{tikzpicture}
+
+  \vspace{1.2em}
+  \raggedright
+  \itemArrowLine Verseuchte Versionen werden meist binnen Stunden oder Tagen entdeckt und entfernt.
+\end{frame}
+
+\begin{frame}{Wo man die Kette unterbricht}
+  \small
+  \begin{tblr}{colspec={lX[l]X[l]},
+               rowsep=3pt,
+               row{odd}={white}, row{even}={lite},
+               row{1}={tug,fg=white}}
+    Stelle & Idee & Mittel \\
+    2 \textarrow{} 3 & neue Versionen nicht sofort nehmen & \texttt{min-release-age} \\
+    3 \textarrow{} 4 & Install-Skripte nicht ausführen    & npm 12, \texttt{ignore-scripts} \\
+    bei 4            & wenig Geheimnisse am Rechner       & \texttt{.env} pro Projekt, kurze Tokens \\
+    immer            & wissen, was installiert ist        & Lock-Datei, \texttt{npm audit} \\
+  \end{tblr}
+
+  \normalsize
+
+  \vspace{1em}
+  \itemArrowLine Die nächsten Folien gehen diese vier Zeilen durch.
+\end{frame}
+
+\begin{frame}[fragile]{Schutz 1: Neue Versionen abwarten}
+  \datei{.npmrc \textnormal{-- im Projektordner oder im Benutzerordner}}
+\begin{lstlisting}[style=term]
+# nur Versionen, die mindestens 7 Tage alt sind
+min-release-age=7
+\end{lstlisting}
+  \begin{tugitemize}
+    \item Einheit: \textbf{Tage}
+    \item Ausnahmen für einzelne Pakete: \texttt{min-release-age-exclude}
+  \end{tugitemize}
+  \vspace{0.4em}
+  Prüfen, ob die Einstellung greift:
+\begin{lstlisting}[style=term]
+npm config get min-release-age
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Schutz 1: die Abwägung}
+  \begin{tugitemize}
+    \item[\itemPlus] frisch verseuchte Versionen kommen bei Ihnen nicht an
+    \item[\itemMinus] auch Sicherheits-Updates kommen ein paar Tage später
+  \end{tugitemize}
+  \vspace{0.6em}
+  \begin{block}{Faustregel}
+    Ein paar Tage warten: ja. Monatelang nicht aktualisieren: nein.\\
+    Dringende Korrektur? Für dieses eine Paket eine Ausnahme setzen.
+  \end{block}
+  \vspace{0.4em}
+  {\footnotesize Braucht ein aktuelles npm. Version prüfen: \texttt{npm -v}}
+\end{frame}
+
+\begin{frame}[fragile]{Schutz 2: Install-Skripte nur mit Erlaubnis (npm 12)}
+  \begin{tugitemize}
+    \item Install-Skripte von Paketen laufen \textbf{nicht mehr von selbst}
+    \item Sie geben einzelne Pakete frei
+  \end{tugitemize}
+\begin{lstlisting}[style=term]
+# Wer möchte ein Skript ausführen?
+npm approve-scripts --allow-scripts-pending
+
+# einzeln freigeben
+npm approve-scripts
+\end{lstlisting}
+  Die Freigaben stehen in der \texttt{package.json} unter \texttt{allowScripts} --
+  und gehören ins Git.
+\end{frame}
+
+\begin{frame}[fragile]{Schutz 2: mit npm 11}
+  \datei{.npmrc}
+\begin{lstlisting}[style=term]
+ignore-scripts=true
+\end{lstlisting}
+  \begin{tugitemize}
+    \item schaltet \emph{alle} Install-Skripte ab
+    \item wenige Pakete brauchen ihr Skript wirklich -- die melden sich mit einem Fehler
+  \end{tugitemize}
+  \vspace{0.4em}
+  \begin{block}{Am einfachsten: npm aktualisieren}
+    \texttt{npm install -g npm@latest}
+  \end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Schutz 3: Wissen, was installiert ist}
+  \textbf{Die Lock-Datei ist Ihr Protokoll}
+  \begin{tugitemize}
+    \item \texttt{package-lock.json} hält \emph{exakte} Versionen fest
+    \item sie gehört ins Git
+  \end{tugitemize}
+\begin{lstlisting}[style=term]
+npm ci               # installiert genau die Lock-Datei
+npm audit            # gemeldete Schwachstellen
+npm audit signatures # Herkunft prüfen
+\end{lstlisting}
+  \itemArrowLine \texttt{npm ci} statt \texttt{npm install}, wenn Sie ein Projekt nur
+  \emph{verwenden} und nichts ändern wollen.
+\end{frame}
+
+\begin{frame}{Was diese Befehle \emph{nicht} leisten}
+  \begin{tugitemize}
+    \item[\itemMinus] \texttt{npm audit} kennt nur \textbf{gemeldete} Lücken --
+          einen Wurm von heute früh noch nicht
+    \item[\itemMinus] eine Herkunftsangabe (\emph{Provenance}) sagt, \textbf{wo} ein Paket
+          gebaut wurde -- nicht, ob es harmlos ist
+  \end{tugitemize}
+  \vspace{0.6em}
+  \begin{alertblock}{npm-Dokumentation}
+    Provenance „does not guarantee the package has no malicious code“.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}{Pakete auswählen: weniger ist sicherer}
+  \textbf{Vor jedem \texttt{npm install}}
+  \begin{tugitemize}
+    \item Brauche ich das Paket überhaupt?\\
+          {\footnotesize Datum formatieren, Zufallszahl, Datei lesen: Das kann Node selbst.}
+    \item Auf \texttt{npmjs.com} ansehen: Downloads, letzte Version, Repository
+    \item Den Namen \textbf{Buchstabe für Buchstabe} prüfen
+  \end{tugitemize}
+\end{frame}
+
+\begin{frame}{Zwei Fallen beim Paketnamen}
+  \begin{alertblock}{Tippfehler}
+    Angreifer registrieren Namen, die fast so heißen wie bekannte Pakete.
+  \end{alertblock}
+  \begin{alertblock}{Erfundene Namen}
+    KI-Assistenten schlagen manchmal Pakete vor, die es gar nicht gibt.
+    Auch solche Namen werden gezielt registriert.
+  \end{alertblock}
+  \vspace{0.4em}
+  \itemArrowLine Einen Paketnamen aus einem Chat oder Forum nie blind kopieren.
+\end{frame}
+
+\begin{frame}[fragile]{Node.js: aktuell halten}
+\begin{lstlisting}[style=term]
+node -v
+\end{lstlisting}
+  \begin{tugitemize}
+    \item[\itemPlus] Dezember 2026 mit Updates versorgt: Node \textbf{22}, \textbf{24}, \textbf{26} (LTS)
+    \item[\itemMinus] Node 20 und älter: \textbf{keine} Sicherheits-Updates mehr
+  \end{tugitemize}
+  \vspace{0.6em}
+  \itemArrowLine Auf Schulrechnern: einmal pro Semester nachsehen.
+\end{frame}
+
+\begin{frame}[fragile]{Node.js: Rechte einschränken}
+  \texttt{stimmen.js} aus Schritt 1, diesmal ohne Rechte:
+\begin{lstlisting}[style=term]
+node --permission stimmen.js
+\end{lstlisting}
+\begin{lstlisting}[style=term,rulecolor=\color{tugred}]
+Error: Access to this API has been restricted.
+  code: 'ERR_ACCESS_DENIED',
+  permission: 'FileSystemRead',
+  resource: 'stimmen.json'
+\end{lstlisting}
+  Nur den eigenen Ordner erlauben:
+\begin{lstlisting}[style=term]
+node --permission --allow-fs-read=. --allow-fs-write=. stimmen.js
+\end{lstlisting}
+  {\footnotesize Ebenfalls gesperrt, bis Sie es erlauben: Netzwerk (\texttt{-{}-allow-net}), Unterprozesse.}
+\end{frame}
+
+\begin{frame}{Ein Sicherheitsgurt, kein Tresor}
+  \begin{alertblock}{Node-Dokumentation zum Rechte-Modell}
+    „This feature does not protect against malicious code.“
+  \end{alertblock}
+  \vspace{0.6em}
+  \begin{tugitemize}
+    \item[\itemPlus] hilft gegen \textbf{Versehen} im eigenen Code:\\
+          Das Skript schreibt nur dorthin, wo es soll.
+    \item[\itemMinus] hält bösartigen Code \textbf{nicht} zuverlässig auf
+  \end{tugitemize}
+  \vspace{0.4em}
+  \itemArrowLine Gut für den Unterricht: Rechte sichtbar machen.
+\end{frame}
+
+\begin{frame}{Zwischenstand: drei Zeilen, die viel bringen}
+  \begin{tugenumerate}
+    \item \texttt{npm -v} und \texttt{node -v} prüfen, aktualisieren
+    \item \texttt{min-release-age=7} in die \texttt{.npmrc}
+    \item Install-Skripte nur mit Freigabe
+  \end{tugenumerate}
+  \vspace{0.6em}
+  \itemArrowLine \textbf{Jetzt, 2 Minuten:} Welche Versionen haben Sie? Bitte in den Chat.
+  \vspace{0.6em}
+  \begin{block}{Für die Schule}
+    Eine gemeinsame \texttt{.npmrc} im Vorlagen-Projekt schützt die ganze Klasse.
+  \end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\sectionheader[Daten, Secrets, Eingaben, Zugriff]{Sicherheit in SvelteKit}
+
+\begin{frame}{Die Grundfrage: Wo läuft dieser Code?}
+  \footnotesize
+  \begin{tblr}{colspec={X[l]ccl},
+               rowsep=2.5pt,
+               row{odd}={white}, row{even}={lite},
+               row{1}={tug,fg=white}}
+    Datei & Server & Browser & Darf Geheimnisse sehen? \\
+    \texttt{+page.svelte}, \texttt{+layout.svelte} & \faCheck & \faCheck & \textbf{nein} \\
+    \texttt{+page.js}, \texttt{+layout.js}         & \faCheck & \faCheck & \textbf{nein} \\
+    \texttt{src/lib/\dots} (alles andere)          & \faCheck & \faCheck & \textbf{nein} \\
+    \texttt{+page.server.js}, \texttt{+layout.server.js} & \faCheck & -- & ja \\
+    \texttt{+server.js}, \texttt{hooks.server.js}  & \faCheck & -- & ja \\
+    \texttt{src/lib/server/\dots}, \texttt{name.server.js} & \faCheck & -- & ja \\
+  \end{tblr}
+
+  \normalsize
+\end{frame}
+
+\begin{frame}{Browser heißt: öffentlich}
+  \begin{alertblock}{Was im Browser läuft, kann jede Person lesen}
+    Entwicklertools, Seitenquelltext, Netzwerk-Ansicht.
+  \end{alertblock}
+  \vspace{0.6em}
+  \begin{block}{Merkhilfe}
+    Steht \texttt{server} im Datei- oder Ordnernamen, bleibt der Code am Server.
+    Sonst nicht.
+  \end{block}
+  \vspace{0.6em}
+  \itemArrowLine Daraus folgen fünf Regeln.
+\end{frame}
+
+\begin{frame}[fragile]{Regel 1: Was \texttt{load} zurückgibt, ist öffentlich}
+  \textcolor{tugred}{\faTimesCircle}~\textbf{Bequem, aber falsch}
+
+  \vspace{0.3em}
+  \datei{src/routes/ergebnis/+page.server.js}
+\begin{lstlisting}[style=js,numbers=none]
+export function load() {
+  return { stimmen: liesStimmen() };
+}
+\end{lstlisting}
+  \datei{src/routes/ergebnis/+page.svelte}
+\begin{lstlisting}[style=svelte,numbers=none]
+{#each data.stimmen as stimme}
+  <li>{stimme.text}</li>
+{/each}
+\end{lstlisting}
+  Angezeigt wird nur der Text. \textbf{Übertragen} wird alles: Zeitpunkt, Sterne --
+  und jedes Feld, das später dazukommt.
+\end{frame}
+
+\begin{frame}[fragile]{Regel 1: am Server auswählen}
+  \textcolor{tuggreen}{\faCheckCircle}~\textbf{Unsere Lösung aus Schritt 7}
+\begin{lstlisting}[style=js,numbers=none]
+export function load() {
+  const stimmen = liesStimmen();
+
+  return {
+    anzahl: stimmen.length,
+    texte: stimmen.map((stimme) => stimme.text)
+  };
+}
+\end{lstlisting}
+  \begin{block}{Nur zurückgeben, was die Seite braucht}
+    Nicht im Browser ausblenden, was nie hätte ankommen dürfen.
+  \end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Selbst nachsehen: der Seitenquelltext}
+  \textbf{Jetzt, 3 Minuten}
+  \begin{tugenumerate}
+    \item Feedback-App starten: \texttt{npm run dev}
+    \item \texttt{/ergebnis} öffnen
+    \item Rechtsklick \textarrow{} \emph{Seitenquelltext anzeigen}
+    \item nach \texttt{anzahl} suchen
+  \end{tugenumerate}
+  \vspace{0.3em}
+  Ganz unten im HTML steht:
+\begin{lstlisting}[style=term]
+data: [null, {type:"data", data:{anzahl:8, durchschnitt:3.125, texte:["Neues Wissen ...
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Warum steht das im Quelltext?}
+  \begin{tugitemize}
+    \item SvelteKit schreibt das Ergebnis von \texttt{load} in die Seite
+    \item so macht der Browser dort weiter, wo der Server aufgehört hat
+  \end{tugitemize}
+  \vspace{0.5em}
+  \begin{alertblock}{Auch ohne Anzeige}
+    Ob Ihr \texttt{+page.svelte} einen Wert verwendet, spielt keine Rolle.
+    Er steht im Quelltext.
+  \end{alertblock}
+  \vspace{0.3em}
+  {\footnotesize \textbf{Zweiter Blick:} Entwicklertools \textarrow{} \emph{Netzwerk}.
+  Alle 2 Sekunden holt die Seite \texttt{\_\_data.json} -- dieselben Daten noch einmal.}
+\end{frame}
+
+\begin{frame}{Regel 2: Nur speichern, was nötig ist}
+  Was man nicht speichert, kann nicht verloren gehen.
+
+  \vspace{0.4em}
+  \textbf{Fragen vor jedem neuen Feld}
+  \begin{tugitemize}
+    \item Brauche ich das für den Zweck der App?
+    \item Wer kann es danach sehen?
+    \item Wann wird es gelöscht?
+  \end{tugitemize}
+  \vspace{0.6em}
+  \textbf{Unsere Feedback-App}
+  \begin{tugitemize}
+    \item[\itemPlus] kein Name, keine E-Mail, keine IP-Adresse
+    \item[\itemMinus] Zeitpunkt auf die Sekunde: In einer kleinen Klasse verrät er, wer es war
+    \item[\itemMinus] Freitext: Jemand schreibt einen Namen hinein
+  \end{tugitemize}
+\end{frame}
+
+\begin{frame}{Daten von Schüler*innen}
+  \begin{alertblock}{Personenbezogene Daten}
+    Namen, Noten, Fotos und Texte von Minderjährigen gehören nicht auf eine Seite,
+    die jede Person mit dem Link öffnen kann.
+  \end{alertblock}
+  \vspace{0.6em}
+  \begin{tugitemize}
+    \item[\itemArrow] Zum Üben \textbf{erfundene Daten} verwenden
+    \item[\itemArrow] Echte Daten: \emph{vorher} mit Schulleitung und
+          Datenschutzbeauftragten klären
+    \item[\itemArrow] Ein Quick Tunnel ist kein Ort für echte Daten
+  \end{tugitemize}
+\end{frame}
+
+\begin{frame}[fragile]{Regel 3: Secrets gehören in Umgebungsvariablen}
+  Passwörter, API-Schlüssel, Tokens: \textbf{nie} im Code.
+
+  \vspace{0.4em}
+  \datei{.env \textnormal{-- steht in der \texttt{.gitignore}}}
+\begin{lstlisting}[style=term]
+ADMIN_PASSWORT=ein-langes-zufaelliges-passwort
+SCHULNAME=BG Musterstadt
+\end{lstlisting}
+  \datei{src/env.js \textnormal{-- hier melden Sie die Variablen an}}
+\begin{lstlisting}[style=js,numbers=none]
+import { defineEnvVars } from '@sveltejs/kit/env';
+
+export const variables = defineEnvVars({
+  ADMIN_PASSWORT: {},              // privat (Standard)
+  SCHULNAME: { public: true }      // öffentlich
+});
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Regel 3: Secrets verwenden}
+\begin{lstlisting}[style=js,numbers=none]
+// nur in Server-Dateien möglich
+import { ADMIN_PASSWORT } from '$app/env/private';
+
+// überall möglich -- und für alle lesbar
+import { SCHULNAME } from '$app/env/public';
+\end{lstlisting}
+  \begin{tugitemize}
+    \item \textbf{privat ist der Standard}; öffentlich nur mit \code{public: true}
+    \item eine angemeldete Variable, die fehlt, führt zu einer klaren Fehlermeldung
+  \end{tugitemize}
+  \vspace{0.4em}
+  {\footnotesize Ältere Anleitungen verwenden \texttt{\$env/static/private}.
+  Das ist seit SvelteKit~3 veraltet.}
+\end{frame}
+
+\begin{frame}[fragile]{Das verhindert SvelteKit}
+  Ein Secret in einer Browser-Datei importieren:
+
+  \vspace{0.3em}
+  \datei{src/routes/+page.svelte}
+\begin{lstlisting}[style=svelte,numbers=none]
+<script>
+  import { ADMIN_PASSWORT } from '$app/env/private';
+</script>
+\end{lstlisting}
+\begin{lstlisting}[style=term,rulecolor=\color{tugred}]
+Cannot import `$app/env/private` into code that runs in the browser,
+as this could leak sensitive information.
+\end{lstlisting}
+  Dasselbe gilt für \texttt{src/lib/server/\dots} und \texttt{*.server.js}.
+\end{frame}
+
+\begin{frame}[fragile]{Das verhindert SvelteKit \emph{nicht}}
+  \begin{tugitemize}
+    \item[\itemMinus] ein Secret aus \texttt{load} \textbf{zurückgeben}
+  \end{tugitemize}
+\begin{lstlisting}[style=js,numbers=none]
+return { passwort: ADMIN_PASSWORT };
+\end{lstlisting}
+  \begin{tugitemize}
+    \item[\itemMinus] die \texttt{.env}-Datei ins Git legen
+    \item[\itemMinus] ein Secret mit \code{public: true} markieren
+    \item[\itemMinus] ein Secret in ein Log oder eine Fehlermeldung schreiben
+  \end{tugitemize}
+  \begin{alertblock}{Einmal im Git = verbrannt}
+    Löschen hilft nicht, die Geschichte bleibt. Das Secret \textbf{neu erzeugen}.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}[fragile]{Regel 4: Jede Eingabe am Server prüfen}
+  \textbf{Das Experiment aus Modul 1 -- ohne Browser}
+\begin{lstlisting}[style=term]
+curl -X POST -H "Origin: http://localhost:5173" \
+     -d "sterne=99&text=hallo" http://localhost:5173/
+\end{lstlisting}
+  Kein Formular, keine Sterne zum Anklicken, kein \code{maxlength}.
+
+  \vspace{0.4em}
+  Der Server antwortet mit \textbf{400} -- weil \emph{wir} das so geschrieben haben:
+\begin{lstlisting}[style=js,numbers=none]
+if (![1, 2, 3, 4, 5].includes(sterne)) {
+  return fail(400, { fehler: 'Bitte 1 bis 5 Sterne vergeben.' });
+}
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Für jedes Feld vier Fragen}
+  \small
+  \begin{tblr}{colspec={lX[l]},
+               rowsep=3pt,
+               row{odd}={white}, row{even}={lite},
+               row{1}={tug,fg=white}}
+    Frage & In unserer Action \\
+    Welcher Typ?       & \texttt{Number(daten.get('sterne'))}, \texttt{String(\dots)} \\
+    Welcher Bereich?   & \texttt{[1, 2, 3, 4, 5].includes(sterne)} \\
+    Wie lang?          & \texttt{.slice(0, 300)} \\
+    Was, wenn es fehlt? & \texttt{get()} liefert dann \texttt{null} \\
+  \end{tblr}
+
+  \normalsize
+
+  \vspace{0.8em}
+  \begin{block}{Erlauben statt verbieten}
+    Aufzählen, was gültig ist. Alles andere ablehnen.
+  \end{block}
+  {\footnotesize Bei vielen Feldern hilft ein Schema-Paket wie \texttt{valibot} oder \texttt{zod}.}
+\end{frame}
+
+\begin{frame}[fragile]{Text von Fremden anzeigen}
+  Jemand schreibt ins Freitextfeld:
+\begin{lstlisting}[style=term]
+<img src=x onerror="alert('Hallo')">
+\end{lstlisting}
+  \textcolor{tuggreen}{\faCheckCircle}~\textbf{Sicher} -- Svelte zeigt die Zeichen als Text
+\begin{lstlisting}[style=svelte,numbers=none]
+<li>{text}</li>
+\end{lstlisting}
+  \textcolor{tugred}{\faTimesCircle}~\textbf{Gefährlich} -- der Browser führt es aus
+\begin{lstlisting}[style=svelte,numbers=none]
+<li>{@html text}</li>
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Das heißt Cross-Site Scripting (XSS)}
+  \begin{tugitemize}
+    \item fremdes JavaScript läuft auf \emph{Ihrer} Seite
+    \item bei allen, die sie öffnen -- bei uns: am Beamer
+  \end{tugitemize}
+  \vspace{0.5em}
+  \begin{alertblock}{Svelte-Dokumentation}
+    „Never render unsanitized content.“
+  \end{alertblock}
+  \vspace{0.3em}
+  \itemArrowLine \code{\{@html\}} nur für Inhalte, die Sie selbst geschrieben haben.
+\end{frame}
+
+\begin{frame}{Daten bleiben gefährlich, wohin sie auch wandern}
+  \textbf{Unser Freitext landet auch in Excel}
+  \begin{tugitemize}
+    \item ein Text wie \texttt{=SUMME(A1:A9)} könnte dort eine Formel werden
+    \item[\itemPlus] \texttt{exceljs} schreibt unsere Texte als \textbf{Text}-Zellen: in Ordnung
+    \item[\itemMinus] bei einem \textbf{CSV}-Export gibt es keinen Zelltyp -- dort aufpassen
+  \end{tugitemize}
+  \vspace{0.6em}
+  \itemArrowLine Bei jedem neuen Ziel neu fragen: Wie versteht \emph{dieses} Programm den Text?
+\end{frame}
+
+\begin{frame}{Formulare von fremden Seiten (CSRF)}
+  \textbf{Die Idee des Angriffs}\\
+  Eine fremde Seite schickt ein Formular an \emph{Ihre} App.
+  Wer dort gerade angemeldet ist, löst unbemerkt eine Aktion aus.
+
+  \vspace{0.8em}
+  \textbf{Was SvelteKit von sich aus tut}
+  \begin{tugitemize}
+    \item[\itemPlus] prüft bei Formular-Anfragen den \texttt{Origin}-Header
+    \item[\itemPlus] passt er nicht zur eigenen Adresse, wird abgelehnt
+    \item in SvelteKit~3 gibt es dafür keinen Aus-Schalter mehr
+    \item greift im fertigen Build, nicht im Dev-Server
+  \end{tugitemize}
+\end{frame}
+
+\begin{frame}[fragile]{CSRF: Ausnahmen nur, wenn wirklich nötig}
+  \datei{vite.config.js}
+\begin{lstlisting}[style=js,numbers=none]
+sveltekit({
+  csrf: {
+    trustedOrigins: ['https://quiz.meine-schule.at']
+  }
+})
+\end{lstlisting}
+  \begin{alertblock}{Nicht übernehmen}
+    \code{trustedOrigins: ['*']} schaltet den Schutz aus.
+    Das steht in manchen Foren als „Lösung“ für eine Fehlermeldung.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}[fragile]{Cookies: der Server merkt sich einen Browser}
+  \textbf{Frage aus Modul 1:} Kann jemand mehrfach abstimmen?
+
+  \vspace{0.3em}
+  \datei{src/routes/+page.server.js}
+\begin{lstlisting}[style=js,numbers=none]
+default: async ({ request, cookies }) => {
+  if (cookies.get('abgestimmt')) {
+    return fail(400, { fehler: 'Schon abgestimmt.' });
+  }
+
+  // ... prüfen und speichern wie bisher ...
+
+  cookies.set('abgestimmt', 'ja', { path: '/', maxAge: 60 * 60 * 3 });
+  return { gespeichert: true };
+}
+\end{lstlisting}
+  {\footnotesize \texttt{maxAge} in Sekunden: Das Cookie gilt drei Stunden.}
+\end{frame}
+
+\begin{frame}{Cookies: was SvelteKit von sich aus einstellt}
+  \small
+  \begin{tblr}{colspec={lX[l]},
+               rowsep=3pt,
+               row{odd}={white}, row{even}={lite},
+               row{1}={tug,fg=white}}
+    Option & Bedeutung \\
+    \texttt{httpOnly: true}  & JavaScript im Browser kann das Cookie nicht lesen \\
+    \texttt{secure: true}    & nur über HTTPS (Ausnahme: \texttt{localhost}) \\
+    \texttt{sameSite: 'lax'} & wird bei fremden Formularen nicht mitgeschickt \\
+  \end{tblr}
+
+  \normalsize
+
+  \vspace{0.8em}
+  \begin{alertblock}{Ehrlich bleiben}
+    Ein Cookie lässt sich löschen. Das bremst Doppelklicks, nicht Absicht.
+    Wer es genau braucht, braucht eine Anmeldung.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}[fragile]{Regel 5: Zugriff am Server prüfen}
+  \datei{src/hooks.server.js \textnormal{-- läuft vor \emph{jeder} Anfrage}}
+\begin{lstlisting}[style=js,numbers=none]
+import { ADMIN_PASSWORT } from '$app/env/private';
+
+export async function handle({ event, resolve }) {
+  if (event.url.pathname.startsWith('/ergebnis')) {
+    const erwartet = 'Basic ' + btoa('admin:' + ADMIN_PASSWORT);
+
+    if (event.request.headers.get('authorization') !== erwartet) {
+      return new Response('Kein Zugriff', {
+        status: 401,
+        headers: { 'WWW-Authenticate': 'Basic realm="Ergebnis"' }
+      });
+    }
+  }
+  return resolve(event);
+}
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Regel 5: Was schützt, was nicht}
+  \begin{tugitemize}
+    \item[\itemMinus] ein Link, den „niemand kennt“
+    \item[\itemMinus] ein ausgeblendeter Menüpunkt
+    \item[\itemPlus] eine Prüfung am \textbf{Server} -- im Hook oder in jedem \texttt{load}
+  \end{tugitemize}
+  \vspace{0.6em}
+  \textbf{Mit dem Hook von eben}
+  \begin{tugitemize}
+    \item der Browser fragt nach Benutzername (\texttt{admin}) und Passwort
+    \item ohne richtiges Passwort kommt \texttt{load} gar nicht dran
+  \end{tugitemize}
+  \vspace{0.4em}
+  {\footnotesize Reicht für eine Klasse, nur über HTTPS. Für echte Konten: eine fertige
+  Anmelde-Bibliothek verwenden, Passwörter nie selbst speichern.}
+\end{frame}
+
+\begin{frame}[fragile]{Stolperfalle: eine Variable für alle}
+  \datei{src/routes/+page.server.js}
+\begin{lstlisting}[style=js,numbers=none]
+let letzteStimme;      // außerhalb der Funktion!
+
+export function load() {
+  return { letzteStimme };
+}
+
+export const actions = {
+  default: async ({ request }) => {
+    const daten = await request.formData();
+    letzteStimme = daten.get('text');
+  }
+};
+\end{lstlisting}
+  Anna stimmt ab, Ben lädt die Seite -- und sieht \textbf{Annas} Text.
+\end{frame}
+
+\begin{frame}{Ein Server, viele Besucher*innen}
+  \begin{tugitemize}
+    \item der Server-Prozess läuft für alle gemeinsam
+    \item eine Variable auf oberster Ebene gibt es nur \textbf{einmal}
+  \end{tugitemize}
+  \vspace{0.5em}
+  \begin{block}{Stattdessen}
+    \textbf{Wer ist das?} \textarrow{} Cookie\\
+    \textbf{Was gehört dazu?} \textarrow{} Datei oder Datenbank, mit Schlüssel pro Person
+  \end{block}
+  \vspace{0.3em}
+  \itemArrowLine Im Browser ist \rune{state} privat. Am Server ist eine solche Variable \textbf{geteilt}.
+\end{frame}
+
+\begin{frame}[fragile]{Online stellen: nicht mit dem Dev-Server}
+  \textbf{\texttt{npm run dev} + Quick Tunnel}
+  \begin{tugitemize}
+    \item[\itemPlus] zum Vorführen, für eine Stunde
+    \item[\itemMinus] der Dev-Server zeigt ausführliche Fehlermeldungen und Quelltext
+    \item[\itemMinus] Ihr eigener Laptop hängt am Internet
+  \end{tugitemize}
+  \vspace{0.4em}
+  \textbf{Für länger}
+\begin{lstlisting}[style=term]
+npm run build      # fertige App bauen
+npm run preview    # lokal ansehen
+\end{lstlisting}
+  Dann zu einem Hosting-Anbieter -- mit dem passenden \emph{Adapter}.
+\end{frame}
+
+\begin{frame}[fragile]{Aktuell bleiben}
+\begin{lstlisting}[style=term]
+npm outdated       # Was ist veraltet?
+npm update         # innerhalb der erlaubten Versionen aktualisieren
+\end{lstlisting}
+  \begin{alertblock}{Auch SvelteKit hat Lücken}
+    Jänner 2026: fünf Schwachstellen in \texttt{svelte}, \texttt{@sveltejs/kit},
+    \texttt{devalue} und \texttt{adapter-node}. Geschützt war, wer aktualisiert hat.
+  \end{alertblock}
+  \vspace{0.3em}
+  {\footnotesize \textbf{Zusätzlicher Gurt:} Eine \emph{Content Security Policy}
+  (\code{csp} in der \texttt{vite.config.js}) verbietet dem Browser fremde Skripte.}
+\end{frame}
+
+\begin{frame}{SvelteKit: die fünf Regeln}
+  \small
+  \begin{tblr}{colspec={clX[l]},
+               rowsep=3pt,
+               row{odd}={white}, row{even}={lite},
+               row{1}={tug,fg=white}}
+    Nr. & Regel & Die Probe \\
+    1 & Was \texttt{load} zurückgibt, ist öffentlich & Seitenquelltext ansehen \\
+    2 & Nur speichern, was nötig ist & jedes Feld begründen \\
+    3 & Secrets in Umgebungsvariablen & \texttt{.env} in der \texttt{.gitignore}? \\
+    4 & Jede Eingabe am Server prüfen & mit \texttt{curl} Unsinn schicken \\
+    5 & Zugriff am Server prüfen & privates Fenster öffnen \\
+  \end{tblr}
+
+  \normalsize
+
+  \vspace{0.8em}
+  \itemArrowLine Jede Probe können Schüler*innen selbst durchführen.
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\sectionheader[Ein Security-Audit als Skill]{KI als zweites Paar Augen}
+
+\begin{frame}{Kann eine KI meinen Code auf Lücken prüfen?}
+  \textbf{Ja -- und zwar ganz gut}
+  \begin{tugitemize}
+    \item[\itemPlus] liest das ganze Projekt
+    \item[\itemPlus] kennt typische Muster: fehlende Prüfung, Secret im Code,
+          \code{\{@html\}} mit Fremdtext
+    \item[\itemPlus] erklärt den Fund und schlägt eine Korrektur vor
+  \end{tugitemize}
+  \vspace{0.6em}
+  \textbf{Aber}
+  \begin{tugitemize}
+    \item[\itemMinus] meldet auch Dinge, die keine Lücken sind
+    \item[\itemMinus] übersieht Dinge -- bei jedem Durchlauf andere
+    \item[\itemMinus] weiß nicht, welche Daten bei Ihnen heikel sind
+  \end{tugitemize}
+\end{frame}
+
+\begin{frame}{Ein Skill macht daraus ein Verfahren}
+  \begin{block}{Was ist ein Skill?}
+    Eine Anleitung in einer Textdatei (\texttt{SKILL.md}), die ein Coding-Assistent
+    bei Bedarf lädt.
+  \end{block}
+  \vspace{0.6em}
+  \begin{tugitemize}
+    \item statt „schau mal drüber“: eine feste Abfolge von Schritten
+    \item mit Gegenprüfung
+    \item mit einheitlichem Bericht
+  \end{tugitemize}
+\end{frame}
+
+\begin{frame}[fragile]{Der Security-Audit-Skill von Cloudflare}
+  \begin{tugitemize}
+    \item frei verfügbar (MIT-Lizenz), seit Juni 2026
+    \item entstanden aus dem Werkzeug, mit dem Cloudflare eigene Projekte durchsucht
+    \item braucht einen Coding-Assistenten mit Werkzeugen und Unter-Agenten
+  \end{tugitemize}
+  \vspace{0.4em}
+  \textbf{Installieren} -- im Projektordner
+\begin{lstlisting}[style=term]
+npx skills add https://github.com/cloudflare/security-audit-skill \
+    --skill security-audit
+\end{lstlisting}
+  \textbf{Verwenden} -- in normaler Sprache
+\begin{lstlisting}[style=term]
+security audit this codebase
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Zwei Arbeitsweisen}
+  \small
+  \begin{tblr}{colspec={lX[l]X[l]},
+               rowsep=3pt,
+               row{odd}={white}, row{even}={lite},
+               row{1}={tug,fg=white}}
+    Modus & Wann & Ergebnis \\
+    Beratung   & Sicherheitsfrage, gezielter Blick auf eine Datei & Antwort im Chat, keine Dateien \\
+    Voll-Audit & ausdrücklicher Auftrag & sechs Phasen, Bericht \\
+  \end{tblr}
+
+  \normalsize
+
+  \vspace{0.8em}
+  Der Bericht landet \textbf{außerhalb} des Projekts:
+\begin{lstlisting}[style=term]
+~/security-audit-skill/feedback-app/run-1/
+  REPORT.md
+  FINDINGS-DETAIL.md
+  NEEDS-VALIDATION.md
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Sechs Phasen: Niemand benotet sich selbst}
+  \centering
+  \begin{tikzpicture}
+    \node[kasten, minimum width=1.95cm, minimum height=1.3cm, font=\footnotesize] (p1) at (0,0)    {\textbf{1}\\Erkunden};
+    \node[kasten, minimum width=1.95cm, minimum height=1.3cm, font=\footnotesize] (p2) at (2.4,0)  {\textbf{2}\\Suchen};
+    \node[kasten, minimum width=1.95cm, minimum height=1.3cm, font=\footnotesize] (p3) at (4.8,0)  {\textbf{3}\\Widerlegen};
+    \node[kasten, minimum width=1.95cm, minimum height=1.3cm, font=\footnotesize] (p4) at (7.2,0)  {\textbf{4}\\Erfassen};
+    \node[kasten, minimum width=1.95cm, minimum height=1.3cm, font=\footnotesize] (p5) at (9.6,0)  {\textbf{5}\\Nachprüfen};
+    \node[kasten, minimum width=1.95cm, minimum height=1.3cm, font=\footnotesize] (p6) at (12,0)   {\textbf{6}\\Bericht};
+    \draw[pfeil] (p1) -- (p2); \draw[pfeil] (p2) -- (p3); \draw[pfeil] (p3) -- (p4);
+    \draw[pfeil] (p4) -- (p5); \draw[pfeil] (p5) -- (p6);
+  \end{tikzpicture}
+
+  \vspace{1em}
+  \raggedright
+  \begin{tugitemize}
+    \item \textbf{2}: mehrere „Jäger“ durchsuchen je einen Teil des Projekts
+    \item \textbf{3}: jeder Verdacht geht an einen \textbf{frischen} Agenten, der versucht,
+          ihn zu \textbf{widerlegen}
+    \item \textbf{5}: noch einmal unabhängig gegen den Quelltext geprüft
+  \end{tugitemize}
+  \itemArrowLine Wie in der Schule: Wer eine Arbeit schreibt, korrigiert sie nicht selbst.
+\end{frame}
+
+\begin{frame}{Jeder Fund bekommt ein Etikett}
+  \small
+  \begin{tblr}{colspec={lX[l]},
+               rowsep=3pt,
+               row{odd}={white}, row{even}={lite},
+               row{1}={tug,fg=white}}
+    Etikett & Bedeutung \\
+    \texttt{confirmed}         & lückenlos im Quelltext nachvollzogen; bekommt eine Schwere \\
+    \texttt{needs\_validation} & eine Tatsache ist noch offen \\
+    \texttt{rejected}          & Verdacht widerlegt \\
+  \end{tblr}
+
+  \normalsize
+
+  \vspace{1em}
+  \itemArrowLine Lesen Sie zuerst \texttt{confirmed}. Aber lesen Sie auch \texttt{rejected}:
+  Dort steht, \emph{warum} etwas keine Lücke ist.
+\end{frame}
+
+\begin{frame}{Grenzen -- bitte ernst nehmen}
+  \begin{tugitemize}
+    \item[\itemMinus] \textbf{Ein Durchlauf findet nicht alles.}\\
+          Laut Cloudflare: etwa die Hälfte dessen, was mehrere Läufe zusammen finden.
+    \item[\itemMinus] \textbf{Kein Befund heißt nicht „sicher“.}
+    \item[\itemMinus] \textbf{Kostet Kontingent.} Viele Agenten, viele Tokens.
+    \item[\itemMinus] \textbf{Führt Projektcode nur in einer Sandbox aus.}\\
+          Ohne Sandbox bleibt der Fund \texttt{needs\_validation}.
+    \item[\itemMinus] \textbf{Korrigiert nichts.} Der Skill beschreibt die Lösung, den Code ändern Sie.
+  \end{tugitemize}
+\end{frame}
+
+\begin{frame}{Auch ein Skill ist fremder Code}
+  \begin{alertblock}{Der Kreis schließt sich}
+    Ein Skill sagt Ihrem Assistenten, was er auf \emph{Ihrem} Rechner tun soll.
+    ChainDrop hat genau solche Dateien in Projekte geschmuggelt.
+  \end{alertblock}
+  \vspace{0.5em}
+  \begin{tugitemize}
+    \item nur aus der Originalquelle installieren
+    \item die \texttt{SKILL.md} vorher lesen -- es ist normaler Text
+  \end{tugitemize}
+  \vspace{0.3em}
+  \begin{block}{Nur eigener Code}
+    Fremde Webseiten und Schulserver ohne Auftrag zu testen ist verboten.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Ausprobieren: eine Lücke einbauen \dots}
+  \textbf{In einer Kopie der Feedback-App}
+  \begin{tugenumerate}
+    \item \texttt{load} so ändern, dass es alle Stimmen zurückgibt
+    \item in \texttt{+page.svelte} \code{\{text\}} durch \code{\{@html text\}} ersetzen
+    \item ein erfundenes Passwort direkt in \texttt{+page.server.js} schreiben
+  \end{tugenumerate}
+  \vspace{0.6em}
+  \itemArrowLine Drei Fehler, drei Regeln: 1, 3 und der Umgang mit fremdem Text.
+\end{frame}
+
+\begin{frame}[fragile]{\dots{} und finden lassen}
+  Den Assistenten fragen (Beratungsmodus: schnell, ohne Bericht):
+\begin{lstlisting}[style=term]
+Prüfe src/routes auf Sicherheitsprobleme.
+Welche Daten verlassen den Server?
+\end{lstlisting}
+  \textbf{Dann vergleichen}
+  \begin{tugitemize}
+    \item Wurden alle drei gefunden?
+    \item Was wurde zusätzlich gemeldet -- zu Recht?
+    \item Können Sie jeden Fund \textbf{selbst} im Code zeigen?
+  \end{tugitemize}
+\end{frame}
+
+\begin{frame}{Die Reihenfolge zählt}
+  \begin{block}{Erst die Regeln, dann die KI}
+    Wer die fünf Regeln kennt, kann einen Befund beurteilen.\\
+    Wer sie nicht kennt, kann ihn nur glauben.
+  \end{block}
+  \vspace{0.8em}
+  \itemArrowLine Darum stand dieser Block am Ende der Stunde und nicht am Anfang.
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\sectionheader[Checkliste, Aufgaben, Quellen]{Zum Mitnehmen}
+
+\begin{frame}{Checkliste: Rechner und Pakete}
+  \begin{tugitemize}
+    \item[\checkNo] Node 22, 24 oder 26; npm aktuell
+    \item[\checkNo] \texttt{min-release-age} in der \texttt{.npmrc}
+    \item[\checkNo] Install-Skripte nur mit Freigabe
+    \item[\checkNo] \texttt{package-lock.json} im Git
+    \item[\checkNo] \texttt{npm audit} ohne kritische Meldungen
+    \item[\checkNo] jedes Paket: Brauche ich das?
+    \item[\checkNo] Tunnel beendet, wenn die Stunde vorbei ist
+    \item[\checkNo] dauerhaft online nur als Build
+  \end{tugitemize}
+\end{frame}
+
+\begin{frame}{Checkliste: SvelteKit und KI}
+  \begin{tugitemize}
+    \item[\checkNo] \texttt{load} gibt nur zurück, was die Seite zeigt
+    \item[\checkNo] kein Feld gespeichert, das niemand braucht
+    \item[\checkNo] Secrets in \texttt{.env}, \texttt{.env} in der \texttt{.gitignore}
+    \item[\checkNo] jede Action prüft Typ, Bereich, Länge
+    \item[\checkNo] kein \code{\{@html\}} mit fremdem Text
+    \item[\checkNo] geschützte Seiten prüfen den Zugriff am Server
+    \item[\checkNo] keine Besucherdaten in Variablen auf oberster Ebene
+    \item[\checkNo] KI-Audit gelaufen, jeden Fund selbst nachvollzogen
+  \end{tugitemize}
+\end{frame}
+
+\begin{frame}{Bis zum nächsten Termin}
+  \textbf{An Ihrem eigenen Projekt}
+  \begin{tugenumerate}
+    \item Beide Checklisten durchgehen
+    \item Seitenquelltext jeder Seite ansehen: Steht dort etwas, das nicht hingehört?
+    \item Mit \texttt{curl} eine ungültige Eingabe schicken
+    \item Eine Seite mit Passwort schützen
+  \end{tugenumerate}
+  \vspace{0.5em}
+  \begin{block}{Modul 3}
+    KI beim Entwickeln: was sie gut kann, wo sie veraltet ist, Einsatz im Unterricht.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Ideen für den Unterricht}
+  \begin{tugitemize}
+    \item[\itemArrow] \textbf{„Finde die Lücke“}: eine App mit drei eingebauten Fehlern austeilen
+    \item[\itemArrow] \textbf{Angriff mit Erlaubnis}: Gruppen testen die App der Nachbargruppe
+    \item[\itemArrow] \textbf{Mensch gegen KI}: eigenen Befund und KI-Befund vergleichen
+    \item[\itemArrow] \textbf{Rechte sichtbar machen}: \texttt{node -{}-permission} und beobachten,
+          was ein Skript alles will
+  \end{tugitemize}
+\end{frame}
+
+\begin{frame}{Quellen: npm und Node.js}
+  \footnotesize
+  \begin{tugitemize}
+    \item \textbf{npm} -- Einstellungen (\texttt{min-release-age}, \texttt{allow-scripts}):\\
+          \url{https://docs.npmjs.com/cli/v12/using-npm/config}
+    \item \textbf{npm 12} -- Install-Skripte (GitHub Changelog, 9.6.2026):\\
+          \href{https://github.blog/changelog/2026-06-09-upcoming-breaking-changes-for-npm-v12/}{„Upcoming breaking changes for npm v12“}
+    \item \textbf{Shai-Hulud} (GitHub Blog, 22.9.2025):\\
+          \href{https://github.blog/security/supply-chain-security/our-plan-for-a-more-secure-npm-supply-chain/}{„Our plan for a more secure npm supply chain“}
+    \item \textbf{ChainDrop} (Microsoft Security Blog, 4.8.2026):\\
+          \href{https://www.microsoft.com/en-us/security/blog/2026/08/04/chaindrop-supply-chain-compromise-anatomy-self-propagating-worm/}{„ChainDrop supply chain compromise: Anatomy of a self-propagating worm“}
+    \item \textbf{Node.js} -- Rechte-Modell:\\
+          \url{https://nodejs.org/api/permissions.html}
+  \end{tugitemize}
+  Die Titel in Anführungszeichen sind im PDF anklickbar.
+\end{frame}
+
+\begin{frame}{Quellen: SvelteKit und Cloudflare}
+  \footnotesize
+  \begin{tugitemize}
+    \item \textbf{SvelteKit} -- Server-only-Module: \url{https://svelte.dev/docs/kit/server-only-modules}
+    \item \textbf{SvelteKit} -- Umgebungsvariablen: \url{https://svelte.dev/docs/kit/environment-variables}
+    \item \textbf{SvelteKit} -- \texttt{csrf}, \texttt{csp}: \url{https://svelte.dev/docs/kit/configuration}
+    \item \textbf{Svelte} -- Schwachstellen Jänner 2026:\\
+          \url{https://svelte.dev/blog/cves-affecting-the-svelte-ecosystem}
+    \item \textbf{Cloudflare} -- der Skill: \url{https://github.com/cloudflare/security-audit-skill}
+    \item \textbf{Cloudflare} -- Hintergrund (18.6.2026):\\
+          \url{https://blog.cloudflare.com/build-your-own-vulnerability-harness/}
+  \end{tugitemize}
+  \vspace{0.4em}
+  Stand: Dezember 2026. Befehle und Voreinstellungen ändern sich -- im Zweifel gilt die Dokumentation.
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\switchtostandard
+\begin{frame}[plain]
+  \maketitle
+\end{frame}
+
+\slidesAndLicense[LaTeX Umsetzung unterstützt durch Claude]
+
+\end{document}
